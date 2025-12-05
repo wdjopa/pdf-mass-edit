@@ -1,0 +1,11 @@
+output
+temp_output
+__pycache__
+.vscode
+env/
+venv/
+.history
+uploads
+names*.txt
+names*.json
+template*.pdf

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Mass Edit - Éditeur de PDF en masse</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PDF Mass Edit</h1>
+            <p>Ajoutez automatiquement des noms à vos PDFs</p>
+        </header>
+
+        <!-- Étape 1: Upload des fichiers -->
+        <section id="upload-section" class="card">
+            <h2>1. Import des fichiers (Template + Liste de noms)</h2>
+            <div class="upload-area">
+                <div class="file-input-group">
+                    <label for="pdf-file">PDF Template:</label>
+                    <input type="file" id="pdf-file" accept=".pdf" required>
+                    <span class="file-name" id="pdf-filename">Aucun fichier sélectionné</span>
+                </div>
+                <div class="file-input-group">
+                    <label for="names-file">Liste de noms (.txt, .json, .csv):</label>
+                    <input type="file" id="names-file" accept=".txt,.json,.csv" required>
+                    <span class="file-name" id="names-filename">Aucun fichier sélectionné</span>
+                </div>
+                <button id="upload-btn" class="btn btn-primary">Continuer</button>
+            </div>
+            <div id="upload-status" class="status-message"></div>
+        </section>
+
+        <!-- Étape 2: Configuration de la bounding box -->
+        <section id="config-section" class="card" style="display: none;">
+            <h2>2. Définir la zone de texte</h2>
+
+            <div class="config-grid">
+                <!-- Visualisation PDF -->
+                <div class="pdf-viewer-container">
+                    <h3>Aperçu du PDF</h3>
+                    <div id="pdf-canvas-container">
+                        <canvas id="pdf-canvas"></canvas>
+                        <div id="bbox-overlay">
+                            <div id="bbox-selector"></div>
+                        </div>
+                    </div>
+                    <div class="pdf-controls">
+                        <button id="clear-bbox-btn" class="btn btn-secondary">Effacer la sélection</button>
+                        <button id="preview-btn" class="btn btn-primary">Aperçu</button>
+                    </div>
+                </div>
+
+                <!-- Paramètres -->
+                <div class="config-params">
+                    <h3>Paramètres</h3>
+
+                    <div class="param-group">
+                        <h4>Position et taille</h4>
+                        <div class="param-row">
+                            <label>X (gauche):</label>
+                            <input type="number" id="x-position" value="100" step="0.1">
+                            <span>pts</span>
+                        </div>
+                        <div class="param-row">
+                            <label>Y (bas):</label>
+                            <input type="number" id="y-position" value="100" step="0.1">
+                            <span>pts</span>
+                        </div>
+                        <div class="param-row">
+                            <label>Largeur:</label>
+                            <input type="number" id="bbox-width" value="200" step="0.1">
+                            <span>pts</span>
+                        </div>
+                        <div class="param-row">
+                            <label>Hauteur:</label>
+                            <input type="number" id="bbox-height" value="50" step="0.1">
+                            <span>pts</span>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <h4>Police</h4>
+                        <div class="param-row">
+                            <label>Police:</label>
+                            <select id="font-name">
+                                <option value="Helvetica" selected>Helvetica</option>
+                                <option value="Helvetica-Bold">Helvetica Bold</option>
+                                <option value="Times-Roman">Times Roman</option>
+                                <option value="Times-Bold">Times Bold</option>
+                                <option value="Courier">Courier</option>
+                                <option value="Courier-Bold">Courier Bold</option>
+                            </select>
+                        </div>
+                        <div class="param-row">
+                            <label>Taille max:</label>
+                            <input type="number" id="font-size" value="14" min="4" max="72">
+                            <span>pts</span>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <h4>Alignement</h4>
+                        <div class="param-row checkbox">
+                            <input type="checkbox" id="center-h" checked>
+                            <label for="center-h">Centrer horizontalement</label>
+                        </div>
+                        <div class="param-row checkbox">
+                            <input type="checkbox" id="center-v" checked>
+                            <label for="center-v">Centrer verticalement</label>
+                        </div>
+                        <div class="param-row checkbox">
+                            <input type="checkbox" id="draw-border">
+                            <label for="draw-border">Afficher la bordure (debug)</label>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <div class="info-box">
+                            <p><strong>Noms chargés:</strong> <span id="names-count">0</span></p>
+                            <p><strong>Fichier:</strong> <span id="loaded-names-file">-</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Étape 3: Génération -->
+        <section id="generate-section" class="card" style="display: none;">
+            <h2>3. Générer les PDFs</h2>
+            <div class="generate-controls">
+                <button id="generate-btn" class="btn btn-primary btn-large">Générer tous les PDFs</button>
+            </div>
+            <div id="generate-status" class="status-message"></div>
+            <div id="progress-container" style="display: none;">
+                <div class="progress-bar">
+                    <div id="progress-bar-fill"></div>
+                </div>
+                <p id="progress-text">Génération en cours...</p>
+            </div>
+        </section>
+
+        <!-- Étape 4: Téléchargement -->
+        <section id="download-section" class="card" style="display: none;">
+            <h2>4. Télécharger les résultats</h2>
+            <div class="download-info">
+                <p><strong>PDFs générés:</strong> <span id="files-count">0</span></p>
+                <button id="download-btn" class="btn btn-success btn-large">Télécharger le ZIP</button>
+            </div>
+            <div class="reset-container">
+                <button id="reset-btn" class="btn btn-secondary">Recommencer</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal pour l'aperçu -->
+    <div id="preview-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Aperçu</h2>
+            <iframe id="preview-iframe" src=""></iframe>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
