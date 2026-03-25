@@ -4,8 +4,6 @@ services:
   pdf-mass-edit:
     build: .
     container_name: pdf-mass-edit
-    ports:
-      - "5001:5001"
     environment:
       - FLASK_APP=app.py
       - PYTHONUNBUFFERED=1
